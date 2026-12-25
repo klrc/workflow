@@ -1,0 +1,52 @@
+name: Check Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (e.g. v2.2.2)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - name: Start the published app and check the embedded project
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:TAG -notmatch '^v\d+\.\d+\.\d+$') { throw 'Expected vMAJOR.MINOR.PATCH' }
+          $name = "Workflow-$($env:TAG.Substring(1))-Windows-x64.zip"
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:TAG/$name"
+          Invoke-WebRequest $url -OutFile app.zip
+          Get-FileHash app.zip
+          Expand-Archive app.zip -DestinationPath unpacked
+          $app = (Resolve-Path unpacked/Workflow).Path
+          $exe = Join-Path $app 'Workflow.exe'
+          $log = Join-Path $PWD 'startup.log'
+          $proc = Start-Process $exe -ArgumentList "--headless --quit-after 20 --log-file `"$log`" -- --sample" -Wait -PassThru
+          Get-Content $log
+          if ($proc.ExitCode -ne 0 -or (Select-String -Path $log -Pattern 'ERROR:')) { throw 'Startup failed' }
+
+          # The editor enables assertions and loads the same DLL as the release.
+          $editor = 'Godot_v4.7.2-stable_win64'
+          Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/4.7.2-stable/$editor.exe.zip" -OutFile editor.zip
+          if ((Get-FileHash editor.zip).Hash -ne '731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953') { throw 'Godot checksum mismatch' }
+          Expand-Archive editor.zip -DestinationPath $app
+          foreach ($suite in 'packaged', 'reading') {
+            $log = Join-Path $PWD "$suite.log"
+            & "$app/${editor}_console.exe" --headless --main-pack $exe --script "$PWD/tests/${suite}_test.gd" --log-file $log --quit-after 900 -- --blank
+            if ($LASTEXITCODE -ne 0 -or (Select-String -Path $log -Pattern 'ERROR:') -or !(Select-String -Path $log -Pattern 'passed')) {
+              throw "$suite failed"
+            }
+          }
