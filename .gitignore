@@ -1,0 +1,5 @@
+.local/
+.DS_Store
+godot/.godot/
+godot/markdown/lib/*.dylib
+godot/markdown/lib/*.dll

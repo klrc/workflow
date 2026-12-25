@@ -1,0 +1,25 @@
+config_version=5
+
+[application]
+config/name="Workflow"
+config/version="2.2.2"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+run/low_processor_mode=true
+run/low_processor_mode_sleep_usec=4000
+config/icon="res://icon.png"
+
+[display]
+window/size/viewport_width=1180
+window/size/viewport_height=760
+window/dpi/allow_hidpi=true
+window/subwindows/embed_subwindows=false
+
+[internationalization]
+locale/include_text_server_data=true
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.81,0.82,0.83,1)
+textures/vram_compression/import_etc2_astc=true

@@ -1,0 +1,7 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" path="res://fonts/NotoSansCJKsc-Regular.otf" id="1"]
+
+[resource]
+base_font = ExtResource("1")
+spacing_bottom = -1
